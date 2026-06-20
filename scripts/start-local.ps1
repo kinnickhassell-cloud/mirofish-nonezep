@@ -118,9 +118,6 @@ Assert-Path (Join-Path $RepoRoot "node_modules\concurrently") "root node_modules
 Assert-Path (Join-Path $FrontendDir "node_modules\vite") "frontend node_modules is missing. Run npm run setup:local first."
 
 $env:OLLAMA_VULKAN = "1"
-if (-not $env:OLLAMA_MODELS) {
-    $env:OLLAMA_MODELS = "D:\OllamaModels"
-}
 
 if (Test-Port -Port 11434) {
     Write-Host "[OK] Ollama API already listening on 11434"
