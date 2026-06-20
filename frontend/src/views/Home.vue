@@ -4,6 +4,9 @@
     <nav class="navbar">
       <div class="nav-brand">MIROFISH</div>
       <div class="nav-links">
+        <router-link to="/config" class="config-link">
+          本机配置
+        </router-link>
         <a href="https://github.com/666ghj/MiroFish" target="_blank" class="github-link">
           访问我们的Github主页 <span class="arrow">↗</span>
         </a>
@@ -347,6 +350,23 @@ const startSimulation = () => {
 .nav-links {
   display: flex;
   align-items: center;
+  gap: 24px;
+}
+
+.config-link {
+  color: var(--white);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  transition: all 0.2s;
+}
+
+.config-link:hover {
+  border-color: var(--orange);
+  color: var(--orange);
 }
 
 .github-link {

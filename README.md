@@ -8,9 +8,9 @@
 
 *多智能体群体智能仿真引擎，模拟舆情、市场情绪与社会动态。可完全运行在本地环境。*
 
-[![GitHub Stars](https://img.shields.io/github/stars/tt-a1i/MiroFish-local?style=flat-square)](https://github.com/tt-a1i/MiroFish-local/stargazers)
-[![GitHub Forks](https://img.shields.io/github/forks/tt-a1i/MiroFish-local?style=flat-square)](https://github.com/tt-a1i/MiroFish-local/network)
-[![GitHub License](https://img.shields.io/github/license/tt-a1i/MiroFish-local?style=flat-square)](https://github.com/tt-a1i/MiroFish-local/blob/main/LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/kinnickhassell-cloud/mirofish-nonezep?style=flat-square)](https://github.com/kinnickhassell-cloud/mirofish-nonezep/stargazers)
+[![GitHub Forks](https://img.shields.io/github/forks/kinnickhassell-cloud/mirofish-nonezep?style=flat-square)](https://github.com/kinnickhassell-cloud/mirofish-nonezep/network)
+[![GitHub License](https://img.shields.io/github/license/kinnickhassell-cloud/mirofish-nonezep?style=flat-square)](https://github.com/kinnickhassell-cloud/mirofish-nonezep/blob/main/LICENSE)
 [![Docker](https://img.shields.io/badge/Docker-支持-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
 
 [English](./README-EN.md) | [中文文档](./README.md)
@@ -39,7 +39,7 @@
 ## ⚡ 3 分钟体验
 
 ```bash
-git clone https://github.com/tt-a1i/MiroFish-local.git
+git clone https://github.com/kinnickhassell-cloud/mirofish-nonezep.git
 cd MiroFish-local
 cp .env.example .env           # 编辑 .env 填入 LLM_API_KEY
 npm run setup:all              # 安装依赖
@@ -280,10 +280,10 @@ Cloud 模式使用 Zep Cloud 云服务存储记忆和知识图谱，配置简单
 
 ## 📈 项目统计
 
-<a href="https://www.star-history.com/#tt-a1i/MiroFish-local&type=date&legend=top-left">
+<a href="https://www.star-history.com/#kinnickhassell-cloud/mirofish-nonezep&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=tt-a1i/MiroFish-local&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=tt-a1i/MiroFish-local&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=tt-a1i/MiroFish-local&type=date&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=kinnickhassell-cloud/mirofish-nonezep&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=kinnickhassell-cloud/mirofish-nonezep&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=kinnickhassell-cloud/mirofish-nonezep&type=date&legend=top-left" />
  </picture>
 </a>

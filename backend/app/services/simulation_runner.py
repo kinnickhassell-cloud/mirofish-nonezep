@@ -38,24 +38,44 @@ def _get_simulation_python() -> str:
 
     优先级：
     1. 环境变量 SIMULATION_PYTHON
-    2. 项目目录下的 .venv-simulation/bin/python
+    2. 项目目录下的 .venv-simulation/Scripts/python.exe (Windows)
+       或 .venv-simulation/bin/python (macOS/Linux)
     3. 回退到当前 Python 解释器
 
     模拟环境需要 camel-oasis/camel-ai (neo4j==5.23.0)，
     与主环境的 graphiti-core (neo4j>=5.26.0) 不兼容，需要隔离运行。
     """
+    backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+    def _resolve_python(path: Optional[str]) -> Optional[str]:
+        if not path:
+            return None
+        candidate = path
+        if not os.path.isabs(candidate):
+            candidate = os.path.join(backend_dir, candidate)
+        candidate = os.path.abspath(candidate)
+        if os.path.isfile(candidate):
+            return candidate
+        return None
+
     # 1. 环境变量优先
     env_python = os.environ.get('SIMULATION_PYTHON')
-    if env_python and os.path.isfile(env_python):
-        logger.info(f"使用环境变量指定的模拟 Python: {env_python}")
-        return env_python
+    resolved_env_python = _resolve_python(env_python)
+    if resolved_env_python:
+        logger.info(f"使用环境变量指定的模拟 Python: {resolved_env_python}")
+        return resolved_env_python
 
     # 2. 检查项目目录下的独立模拟环境
-    backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    sim_venv_python = os.path.join(backend_dir, '.venv-simulation', 'bin', 'python')
-    if os.path.isfile(sim_venv_python):
-        logger.info(f"使用独立模拟环境: {sim_venv_python}")
-        return sim_venv_python
+    candidates = [
+        os.path.join('.venv-simulation', 'Scripts', 'python.exe'),
+        os.path.join('.venv-simulation', 'bin', 'python'),
+        os.path.join('.venv-simulation', 'bin', 'python3'),
+    ]
+    for candidate in candidates:
+        sim_venv_python = _resolve_python(candidate)
+        if sim_venv_python:
+            logger.info(f"使用独立模拟环境: {sim_venv_python}")
+            return sim_venv_python
 
     # 3. 回退到当前解释器（可能会因依赖冲突失败）
     logger.warning("未找到独立模拟环境，使用当前 Python（可能存在依赖冲突）")
@@ -1790,4 +1810,3 @@ class SimulationRunner:
             results = results[:limit]
         
         return results
-

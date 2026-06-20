@@ -503,21 +503,31 @@ class SimulationManager:
         sim_dir = self._get_simulation_dir(simulation_id)
         config_path = os.path.join(sim_dir, "simulation_config.json")
         scripts_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../scripts'))
+        from .simulation_runner import _get_simulation_python
+
+        sim_python = _get_simulation_python()
+
+        def quote(path: str) -> str:
+            return f'"{path}"' if ' ' in path else path
+
+        twitter_script = os.path.join(scripts_dir, "run_twitter_simulation.py")
+        reddit_script = os.path.join(scripts_dir, "run_reddit_simulation.py")
+        parallel_script = os.path.join(scripts_dir, "run_parallel_simulation.py")
         
         return {
             "simulation_dir": sim_dir,
             "scripts_dir": scripts_dir,
             "config_file": config_path,
             "commands": {
-                "twitter": f"python {scripts_dir}/run_twitter_simulation.py --config {config_path}",
-                "reddit": f"python {scripts_dir}/run_reddit_simulation.py --config {config_path}",
-                "parallel": f"python {scripts_dir}/run_parallel_simulation.py --config {config_path}",
+                "twitter": f"& {quote(sim_python)} {quote(twitter_script)} --config {quote(config_path)}",
+                "reddit": f"& {quote(sim_python)} {quote(reddit_script)} --config {quote(config_path)}",
+                "parallel": f"& {quote(sim_python)} {quote(parallel_script)} --config {quote(config_path)}",
             },
             "instructions": (
-                f"1. 激活conda环境: conda activate MiroFish\n"
-                f"2. 运行模拟 (脚本位于 {scripts_dir}):\n"
-                f"   - 单独运行Twitter: python {scripts_dir}/run_twitter_simulation.py --config {config_path}\n"
-                f"   - 单独运行Reddit: python {scripts_dir}/run_reddit_simulation.py --config {config_path}\n"
-                f"   - 并行运行双平台: python {scripts_dir}/run_parallel_simulation.py --config {config_path}"
+                f"1. 模拟环境 Python: {sim_python}\n"
+                f"2. 运行模拟 (PowerShell):\n"
+                f"   - 单独运行 Twitter: & {quote(sim_python)} {quote(twitter_script)} --config {quote(config_path)}\n"
+                f"   - 单独运行 Reddit: & {quote(sim_python)} {quote(reddit_script)} --config {quote(config_path)}\n"
+                f"   - 并行运行双平台: & {quote(sim_python)} {quote(parallel_script)} --config {quote(config_path)}"
             )
         }

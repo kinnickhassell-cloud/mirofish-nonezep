@@ -382,6 +382,22 @@ const doStartSimulation = async () => {
     addLog('错误：缺少 simulationId')
     return
   }
+
+  // 直接打开运行页时，接入已有任务，避免 force=true 清空当前进度。
+  try {
+    const current = await getRunStatus(props.simulationId)
+    if (current.success && current.data?.runner_status === 'running') {
+      phase.value = 1
+      runStatus.value = current.data
+      addLog('✓ 已接入正在运行的模拟')
+      emit('update-status', 'processing')
+      startStatusPolling()
+      startDetailPolling()
+      return
+    }
+  } catch (err) {
+    console.warn('检查已有模拟状态失败，将按正常流程启动:', err)
+  }
   
   // 先重置所有状态，确保不会受到上一次模拟的影响
   resetAllState()

@@ -17,6 +17,7 @@ __pycache__/
 *.so
 .Python
 .venv/
+.venv-simulation/
 venv/
 ENV/
 .eggs/
@@ -29,6 +30,7 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+.npm-cache/
 
 # IDE
 .vscode/
@@ -51,9 +53,11 @@ mytest/
 # 日志文件
 backend/logs/
 *.log
+logs/
 
 # 上传文件
 backend/uploads/
+backups/
 
 # Docker 数据
 data/

@@ -4,11 +4,15 @@
   "description": "MiroFish - 简洁通用的群体智能引擎，预测万物",
   "scripts": {
     "setup": "npm install && cd frontend && npm install",
-    "setup:backend": "cd backend && uv sync",
-    "setup:all": "npm run setup && npm run setup:backend",
+    "setup:backend": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-local.ps1 -SkipNode",
+    "setup:local": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-local.ps1",
+    "setup:all": "npm run setup:local",
     "dev": "concurrently --kill-others -n \"backend,frontend\" -c \"green,cyan\" \"npm run backend\" \"npm run frontend\"",
-    "backend": "cd backend && uv run python run.py",
+    "backend": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-backend.ps1",
     "frontend": "cd frontend && npm run dev",
+    "start:local": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-local.ps1 -OpenBrowser",
+    "stop:local": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/stop-local.ps1",
+    "check:local": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-local.ps1",
     "build": "cd frontend && npm run build"
   },
   "devDependencies": {

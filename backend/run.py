@@ -27,11 +27,12 @@ def main():
     # 验证配置
     errors = Config.validate()
     if errors:
-        print("配置错误:")
+        print("配置警告:")
         for err in errors:
             print(f"  - {err}")
-        print("\n请检查 .env 文件中的配置")
-        sys.exit(1)
+        print("\n后端仍会启动，便于打开可视化配置页。生产环境可设置 REQUIRE_VALID_CONFIG=true 强制退出。")
+        if os.environ.get('REQUIRE_VALID_CONFIG', '').lower() in ('true', '1', 'yes'):
+            sys.exit(1)
     
     # 创建应用
     app = create_app()
@@ -47,4 +48,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-

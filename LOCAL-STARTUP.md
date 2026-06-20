@@ -1,136 +1,138 @@
-# MiroFish 本地版启动指南
+# MiroFish 本机启动指南（Windows）
 
-本文档说明如何启动 MiroFish 本地版（使用 graphiti-core + Neo4j 替代 Zep Cloud）。
+这个仓库的本机模式使用：
 
-## 架构概览
+- 前端：Vue + Vite，默认 `http://localhost:3000`
+- 后端：Flask，默认 `http://localhost:5001`
+- 本地图谱：Graphiti + Neo4j，默认 `bolt://localhost:7687`
 
-```
-┌─────────────┐     ┌─────────────┐     ┌─────────────┐
-│   Frontend  │────▶│   Backend   │────▶│    Neo4j    │
-│   (Vue 3)   │     │   (Flask)   │     │  (Docker)   │
-└─────────────┘     └──────┬──────┘     └─────────────┘
-                           │
-                    ┌──────┴──────┐
-                    │             │
-              ┌─────▼─────┐ ┌─────▼─────┐
-              │  主环境    │ │  模拟环境  │
-              │ graphiti  │ │ camel-ai  │
-              │ neo4j 6.x │ │ neo4j 5.x │
-              └───────────┘ └───────────┘
-```
+## 这台机器的关键点
 
-**双环境隔离**：camel-ai 和 graphiti-core 对 neo4j driver 版本有冲突，通过独立虚拟环境解决。
+- 默认 `python` 是 Python 3.14，不适合本项目完整链路。
+- 请确保可通过 `py -3.11` 或自定义 `SIMULATION_PYTHON` 路径调用 Python 3.11。
+- `uv` 当前不在 PATH，所以本地脚本改为使用 Python 3.11 + `venv` + `pip`。
+- Docker CLI 已安装，但 Docker Desktop Linux engine 需要启动后才能跑 Neo4j。
 
-## 前置要求
+## 必须配置什么
 
-| 工具 | 版本要求 | 说明 |
-|------|---------|------|
-| Node.js | 18+ | 前端运行环境 |
-| Python | 3.11 | camel-oasis 需要 3.10-3.11 |
-| uv | 最新版 | Python 包管理器 |
-| Docker | 最新版 | 运行 Neo4j |
-
-## 快速启动
-
-### 1. 启动 Neo4j
-
-```bash
-docker-compose -f docker-compose.local.yml up -d neo4j
-```
-
-验证：访问 http://localhost:7474，使用 `neo4j/password` 登录
-
-### 2. 配置环境变量
-
-```bash
-cp .env.example .env
-```
-
-编辑 `.env`：
+复制 `.env.local.example` 到 `.env`，至少填：
 
 ```env
-# LLM（推荐阿里百炼 qwen-plus）
-LLM_API_KEY=your_api_key
+LLM_API_KEY=你的 OpenAI-compatible API Key
 LLM_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
-LLM_MODEL_NAME=qwen-plus
+LLM_MODEL_NAME=qwen3-max
 
-# Neo4j
+ZEP_BACKEND=graphiti
 NEO4J_URI=bolt://localhost:7687
 NEO4J_USER=neo4j
 NEO4J_PASSWORD=password
 
-# Embedding（DashScope）
-EMBEDDING_API_KEY=your_dashscope_api_key
-EMBEDDING_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
-EMBEDDING_MODEL=text-embedding-v3
+GRAPHITI_LLM_MODEL=qwen3-max
+GRAPHITI_EMBEDDING_MODEL=text-embedding-v4
 ```
 
-### 3. 安装依赖
+说明：
 
-```bash
-# 一键安装
-npm run setup:all
+- 用阿里百炼 DashScope 时，`LLM_BASE_URL` 保持上面的 compatible-mode 地址。
+- `OPENAI_API_KEY` 和 `OPENAI_BASE_URL` 不必重复配置；后端会从 `LLM_API_KEY` / `LLM_BASE_URL` 自动映射。
+- 如果不用本地图谱，改成 `ZEP_BACKEND=cloud`，同时必须配置 `ZEP_API_KEY`。
 
-# 或分步
-npm run setup          # Node 依赖
-npm run setup:backend  # Python 依赖
+## 一键安装依赖
+
+在仓库根目录运行：
+
+```powershell
+npm run setup:local
 ```
 
-### 4. 创建模拟环境
+这会做四件事：
 
-解决 neo4j 版本冲突：
+1. 安装根目录和 `frontend/` 的 Node 依赖。
+2. 用 Python 3.11 创建 `backend/.venv`，安装 Flask + Graphiti 依赖。
+3. 用 Python 3.11 创建 `backend/.venv-simulation`，安装 OASIS 模拟依赖。
+4. 如果 `.env` 不存在，自动从 `.env.local.example` 生成。
 
-```bash
-cd backend
-uv venv .venv-simulation --python 3.11
-source .venv-simulation/bin/activate
-uv pip install camel-oasis openai python-dotenv
-deactivate
+只重装后端依赖：
+
+```powershell
+npm run setup:backend
 ```
 
-### 5. 启动服务
+## 启动 Neo4j
 
-```bash
+先打开 Docker Desktop，确认 Linux engine 已启动，然后运行：
+
+```powershell
+docker compose -f docker-compose.local.yml up -d neo4j
+```
+
+验证：
+
+```powershell
+docker compose -f docker-compose.local.yml ps
+```
+
+Neo4j Browser：`http://localhost:7474`
+
+账号密码：
+
+- 用户名：`neo4j`
+- 密码：`password`
+
+## 启动前后端
+
+推荐一键启动：
+
+```powershell
+npm run start:local
+```
+
+或直接双击仓库根目录的 `START-MIROFISH.cmd`。
+
+停止脚本启动的前后端/Ollama：
+
+```powershell
+npm run stop:local
+```
+
+或双击 `STOP-MIROFISH.cmd`。
+
+手动启动：
+
+```powershell
 npm run dev
 ```
 
-服务地址：
-- 前端：http://localhost:3000
-- 后端：http://localhost:5001
-- Neo4j：http://localhost:7474
+打开：
 
-## 数据清理
+- 前端：`http://localhost:3000`
+- 可视化配置页：`http://localhost:3000/config`
+- 后端健康检查：`http://localhost:5001/health`
 
-```bash
-cd backend
+如果 `.env` 还没填完整，后端仍会启动，方便先打开配置页补齐必填项。
 
-# 清理 Neo4j
-.venv/bin/python -c "
-from neo4j import GraphDatabase
-d = GraphDatabase.driver('bolt://localhost:7687', auth=('neo4j', 'password'))
-with d.session() as s: s.run('MATCH (n) DETACH DELETE n')
-d.close()
-"
+## 本机自检
 
-# 清理模拟数据
-rm -rf uploads/simulations/* uploads/projects/*
+```powershell
+npm run check:local
 ```
 
-## 验证环境
+它会检查 Node、npm、两个 Python venv、`.env`、Docker Linux engine、Neo4j 端口。
 
-```bash
-cd backend
+## 常见问题
 
-# 检查 neo4j 版本隔离
-echo "主环境: $(.venv/bin/python -c 'import neo4j; print(neo4j.__version__)')"
-echo "模拟环境: $(.venv-simulation/bin/python -c 'import neo4j; print(neo4j.__version__)')"
-# 预期：主环境 6.x，模拟环境 5.23.0
+### `LLM_API_KEY 未配置`
+
+编辑仓库根目录 `.env`，填入真实的 `LLM_API_KEY`。空值和 `your_api_key_here` 这类占位符都会被视为未配置。
+
+### Docker 报 `dockerDesktopLinuxEngine` 不存在
+
+Docker Desktop 没有启动，或者 Linux engine 没起来。先打开 Docker Desktop，再执行 Neo4j 启动命令。
+
+### 模拟环境找不到 Python
+
+默认会自动找 `backend/.venv-simulation\Scripts\python.exe`。如果你想指定其他环境，在 `.env` 里加：
+
+```env
+SIMULATION_PYTHON=C:\path\to\python.exe
 ```
-
-## 问题排查
-
-详见 [docs/zep-localization/troubleshooting.md](docs/zep-localization/troubleshooting.md)
-
-## 开发工具
-
-本项目使用 [Claude Code](https://claude.ai/claude-code) 开发，配合 [planning-with-files](https://github.com/OthmanAdi/planning-with-files) skill 管理复杂任务。

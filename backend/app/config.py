@@ -16,12 +16,29 @@ else:
     # 如果根目录没有 .env，尝试加载环境变量（用于生产环境）
     load_dotenv()
 
-# Graphiti 需要 OPENAI_* 环境变量，从 LLM_* 映射
-# 仅在未显式设置时才映射，避免覆盖用户的显式配置
-if not os.environ.get('OPENAI_API_KEY') and os.environ.get('LLM_API_KEY'):
-    os.environ['OPENAI_API_KEY'] = os.environ['LLM_API_KEY']
-if not os.environ.get('OPENAI_BASE_URL') and os.environ.get('LLM_BASE_URL'):
-    os.environ['OPENAI_BASE_URL'] = os.environ['LLM_BASE_URL']
+def _is_unset(value):
+    """Treat empty values and checked-in placeholders as missing config."""
+    if not value:
+        return True
+    return value.strip().lower() in {
+        'your_api_key',
+        'your_api_key_here',
+        'your_zep_api_key',
+        'your_zep_api_key_here',
+        'your_boost_api_key',
+        'your_boost_api_key_here',
+    }
+
+
+def _map_openai_env():
+    # Graphiti needs OPENAI_* env vars. Keep explicit OPENAI_* values intact.
+    if not os.environ.get('OPENAI_API_KEY') and os.environ.get('LLM_API_KEY'):
+        os.environ['OPENAI_API_KEY'] = os.environ['LLM_API_KEY']
+    if not os.environ.get('OPENAI_BASE_URL') and os.environ.get('LLM_BASE_URL'):
+        os.environ['OPENAI_BASE_URL'] = os.environ['LLM_BASE_URL']
+
+
+_map_openai_env()
 
 
 class Config:
@@ -41,7 +58,7 @@ class Config:
     
     # Zep配置
     ZEP_API_KEY = os.environ.get('ZEP_API_KEY')
-    ZEP_BACKEND = os.environ.get('ZEP_BACKEND', 'cloud')  # 'cloud' | 'graphiti'
+    ZEP_BACKEND = os.environ.get('ZEP_BACKEND', 'cloud').strip().lower()  # 'cloud' | 'graphiti'
 
     # Graphiti / Neo4j 配置（本地部署时使用）
     NEO4J_URI = os.environ.get('NEO4J_URI', 'bolt://localhost:7687')
@@ -75,19 +92,44 @@ class Config:
     REPORT_AGENT_MAX_TOOL_CALLS = int(os.environ.get('REPORT_AGENT_MAX_TOOL_CALLS', '5'))
     REPORT_AGENT_MAX_REFLECTION_ROUNDS = int(os.environ.get('REPORT_AGENT_MAX_REFLECTION_ROUNDS', '2'))
     REPORT_AGENT_TEMPERATURE = float(os.environ.get('REPORT_AGENT_TEMPERATURE', '0.5'))
+
+    @classmethod
+    def reload(cls):
+        """Reload runtime config from .env after visual config changes."""
+        if os.path.exists(project_root_env):
+            load_dotenv(project_root_env, override=True)
+        else:
+            load_dotenv(override=True)
+        _map_openai_env()
+
+        cls.SECRET_KEY = os.environ.get('SECRET_KEY', 'mirofish-secret-key')
+        cls.DEBUG = os.environ.get('FLASK_DEBUG', 'True').lower() == 'true'
+        cls.LLM_API_KEY = os.environ.get('LLM_API_KEY')
+        cls.LLM_BASE_URL = os.environ.get('LLM_BASE_URL', 'https://api.openai.com/v1')
+        cls.LLM_MODEL_NAME = os.environ.get('LLM_MODEL_NAME', 'gpt-4o-mini')
+        cls.ZEP_API_KEY = os.environ.get('ZEP_API_KEY')
+        cls.ZEP_BACKEND = os.environ.get('ZEP_BACKEND', 'cloud').strip().lower()
+        cls.NEO4J_URI = os.environ.get('NEO4J_URI', 'bolt://localhost:7687')
+        cls.NEO4J_USER = os.environ.get('NEO4J_USER', 'neo4j')
+        cls.NEO4J_PASSWORD = os.environ.get('NEO4J_PASSWORD', 'password')
+        cls.OASIS_DEFAULT_MAX_ROUNDS = int(os.environ.get('OASIS_DEFAULT_MAX_ROUNDS', '10'))
+        cls.REPORT_AGENT_MAX_TOOL_CALLS = int(os.environ.get('REPORT_AGENT_MAX_TOOL_CALLS', '5'))
+        cls.REPORT_AGENT_MAX_REFLECTION_ROUNDS = int(os.environ.get('REPORT_AGENT_MAX_REFLECTION_ROUNDS', '2'))
+        cls.REPORT_AGENT_TEMPERATURE = float(os.environ.get('REPORT_AGENT_TEMPERATURE', '0.5'))
     
     @classmethod
     def validate(cls):
         """验证必要配置"""
         errors = []
-        if not cls.LLM_API_KEY:
+        if _is_unset(cls.LLM_API_KEY):
             errors.append("LLM_API_KEY 未配置")
         # 根据后端类型验证配置
         if cls.ZEP_BACKEND == 'cloud':
-            if not cls.ZEP_API_KEY:
+            if _is_unset(cls.ZEP_API_KEY):
                 errors.append("ZEP_API_KEY 未配置（ZEP_BACKEND=cloud 时必需）")
         elif cls.ZEP_BACKEND == 'graphiti':
             if not all([cls.NEO4J_URI, cls.NEO4J_USER, cls.NEO4J_PASSWORD]):
                 errors.append("Neo4j 配置不完整（ZEP_BACKEND=graphiti 时必需）")
+        else:
+            errors.append("ZEP_BACKEND 只能配置为 cloud 或 graphiti")
         return errors
-

@@ -14,6 +14,7 @@ Ontology 在 MVP 阶段先 no-op。
 """
 
 import asyncio
+import json
 import logging
 import os
 import threading
@@ -258,8 +259,8 @@ class GraphitiClient(ZepClientAdapter):
         from graphiti_core.llm_client.config import LLMConfig
         from graphiti_core.llm_client.openai_generic_client import OpenAIGenericClient
 
-        api_key = os.environ.get('OPENAI_API_KEY')
-        base_url = os.environ.get('OPENAI_BASE_URL')
+        api_key = os.environ.get('GRAPHITI_API_KEY') or os.environ.get('OPENAI_API_KEY')
+        base_url = os.environ.get('GRAPHITI_BASE_URL') or os.environ.get('OPENAI_BASE_URL')
         model = os.environ.get('GRAPHITI_LLM_MODEL') or os.environ.get('LLM_MODEL_NAME')
         small_model = os.environ.get('GRAPHITI_LLM_SMALL_MODEL') or None
 
@@ -274,6 +275,26 @@ class GraphitiClient(ZepClientAdapter):
             temperature=temperature,
             max_tokens=max_tokens,
         )
+
+        # DeepSeek's OpenAI-compatible endpoint supports JSON object output but
+        # rejects the stricter json_schema response format used by Graphiti.
+        if base_url and 'api.deepseek.com' in base_url:
+            class DeepSeekCompatibleClient(OpenAIGenericClient):
+                async def generate_response(self, messages, response_model=None, **kwargs):
+                    if response_model is not None:
+                        schema = response_model.model_json_schema()
+                        messages[0].content += (
+                            '\nReturn a JSON object that matches this JSON schema exactly:\n'
+                            + json.dumps(schema, ensure_ascii=False)
+                        )
+                    return await super().generate_response(
+                        messages,
+                        response_model=None,
+                        **kwargs,
+                    )
+
+            return DeepSeekCompatibleClient(config=config)
+
         return OpenAIGenericClient(config=config)
 
     def _build_default_embedder(self) -> Any:
@@ -287,8 +308,16 @@ class GraphitiClient(ZepClientAdapter):
         """
         from graphiti_core.embedder.openai import OpenAIEmbedder, OpenAIEmbedderConfig
 
-        api_key = os.environ.get('OPENAI_API_KEY')
-        base_url = os.environ.get('OPENAI_BASE_URL')
+        api_key = (
+            os.environ.get('GRAPHITI_EMBEDDING_API_KEY')
+            or os.environ.get('GRAPHITI_API_KEY')
+            or os.environ.get('OPENAI_API_KEY')
+        )
+        base_url = (
+            os.environ.get('GRAPHITI_EMBEDDING_BASE_URL')
+            or os.environ.get('GRAPHITI_BASE_URL')
+            or os.environ.get('OPENAI_BASE_URL')
+        )
         embedding_model = os.environ.get('GRAPHITI_EMBEDDING_MODEL')
 
         if embedding_model:
